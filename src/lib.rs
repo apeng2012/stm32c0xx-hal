@@ -32,6 +32,8 @@ pub mod gpio;
 pub mod prelude;
 pub mod rcc;
 pub mod syscfg;
+pub mod time;
+pub mod timer;
 
 mod sealed {
     pub trait Sealed {}

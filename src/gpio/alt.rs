@@ -217,10 +217,10 @@ macro_rules! pin {
                 }
             }
 
-            #[allow(unreachable_patterns)]
-            impl<Otype> $crate::gpio::ExtiPin for $name<Otype> {
-                extipin! { $( $(#[$attr])* $PX, )* }
-            }
+            // #[allow(unreachable_patterns)]
+            // impl<Otype> $crate::gpio::ExtiPin for $name<Otype> {
+            //     extipin! { $( $(#[$attr])* $PX, )* }
+            // }
 
             $(
                 $(#[$attr])*
@@ -263,3 +263,30 @@ macro_rules! pin {
     };
 }
 use pin;
+
+// Timer pins
+
+/// Input capture / Output compare channel `C`
+pub trait TimCPin<const C: u8> {
+    type Ch<Otype>;
+}
+
+/// Complementary output channel `C`
+pub trait TimNCPin<const C: u8> {
+    type ChN<Otype>;
+}
+
+/// Break input
+pub trait TimBkin {
+    type Bkin;
+}
+
+/// Break input
+pub trait TimBkin2 {
+    type Bkin2;
+}
+
+/// External trigger timer input
+pub trait TimEtr {
+    type Etr;
+}

@@ -79,3 +79,11 @@ bus! {
 bus! {
     SYSCFG => (APB_2, syscfgen, syscfgsmen, syscfgrst),
 }
+
+bus! {
+    TIM1 => (APB_2, tim1en, tim1smen, tim1rst),
+    TIM3 => (APB_1, tim3en, tim3smen, tim3rst),
+    TIM14 => (APB_2, tim14en, tim14smen, tim14rst),
+    TIM16 => (APB_2, tim16en, tim16smen, tim16rst),
+    TIM17 => (APB_2, tim17en, tim17smen, tim17rst),
+}
