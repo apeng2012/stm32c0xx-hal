@@ -31,6 +31,7 @@ pub use crate::pac::interrupt;
 pub mod gpio;
 pub mod prelude;
 pub mod rcc;
+pub mod spi;
 pub mod syscfg;
 pub mod time;
 pub mod timer;

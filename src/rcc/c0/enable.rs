@@ -77,6 +77,10 @@ bus! {
 }
 
 bus! {
+    SPI1 => (APB_2, spi1en, spi1smen, spi1rst),
+}
+
+bus! {
     SYSCFG => (APB_2, syscfgen, syscfgsmen, syscfgrst),
 }
 

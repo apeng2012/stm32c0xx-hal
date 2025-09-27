@@ -119,10 +119,10 @@ macro_rules! pin {
                 }
             }
 
-            #[allow(unreachable_patterns)]
-            impl $crate::gpio::ExtiPin for $name {
-                extipin! { $( $(#[$attr])* $PX, )* }
-            }
+            // #[allow(unreachable_patterns)]
+            // impl $crate::gpio::ExtiPin for $name {
+            //     extipin! { $( $(#[$attr])* $PX, )* }
+            // }
 
             $(
                 $(#[$attr])*
@@ -263,6 +263,14 @@ macro_rules! pin {
     };
 }
 use pin;
+
+// SPI pins
+pub trait SpiCommon {
+    type Miso;
+    type Mosi;
+    type Nss;
+    type Sck;
+}
 
 // Timer pins
 
