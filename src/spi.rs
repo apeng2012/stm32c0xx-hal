@@ -355,8 +355,10 @@ impl<SPI: Instance, const BIDI: bool, W: FrameSize> Spi<SPI, BIDI, W> {
         self.spi.cr2().modify(|_, w| {
             // data frame size
             if W::DFF {
+                w.frxth().half();
                 w.ds().sixteen_bit()
             } else {
+                w.frxth().quarter();
                 w.ds().eight_bit()
             }
         });
