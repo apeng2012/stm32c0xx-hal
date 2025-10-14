@@ -19,6 +19,11 @@ pub mod counter;
 pub use counter::*;
 pub mod delay;
 pub use delay::*;
+pub mod pwm;
+pub use pwm::*;
+
+mod hal_02;
+mod hal_1;
 
 /// Timer wrapper.
 ///
@@ -462,13 +467,6 @@ macro_rules! split {
                 ($(PwmChannelDisabled::<_, $C>::new(),)+)
             }
         }
-        #[cfg(not(feature = "gpio-f410"))]
-        impl SplitCapture for $TIM {
-            type CaptureChannels = ($(CaptureChannelDisabled<$TIM, $C>,)+);
-            fn split_capture() -> Self::CaptureChannels {
-                ($(CaptureChannelDisabled::<_, $C>::new(),)+)
-            }
-        }
     };
 }
 
@@ -594,9 +592,296 @@ macro_rules! hal {
                 self.cnt().reset();
             }
         }
+
+        $(
+            impl WithChannel for $TIM {
+                const CH_NUMBER: u8 = $cnum;
+                const COMP_CH_NUMBER: u8 = $cnum;
+
+                #[inline(always)]
+                fn read_cc_value(c: u8) -> u32 {
+                    let tim = unsafe { &*<$TIM>::ptr() };
+                    if c < Self::CH_NUMBER {
+                        tim.ccr(c as usize).read().bits().into()
+                    } else {
+                        0
+                    }
+                }
+
+                #[inline(always)]
+                fn set_cc_value(c: u8, value: u32) {
+                    let tim = unsafe { &*<$TIM>::ptr() };
+                    if c < Self::CH_NUMBER {
+                        tim.ccr(c as usize).write(|w| unsafe { w.bits(value.try_into().unwrap()) });
+                    }
+                }
+
+                #[inline(always)]
+                fn enable_channel(c: u8, b: bool) {
+                    let tim = unsafe { &*<$TIM>::ptr() };
+                    if c < Self::CH_NUMBER {
+                        tim.ccer().modify(|r, w| unsafe {
+                            w.bits({
+                                let bits = r.bits();
+                                let mask = 1 << c*4;
+                                if b {
+                                    bits | mask
+                                } else {
+                                    bits & !mask
+                                }
+                            })
+                        });
+                    }
+                }
+
+                #[inline(always)]
+                fn set_pwm_channel_polarity(c: u8, p: Polarity) {
+                    let tim = unsafe { &*<$TIM>::ptr() };
+                    if c < Self::CH_NUMBER {
+                        tim.ccer().modify(|r, w| unsafe {
+                            w.bits({
+                                let bits = r.bits();
+                                let mask = 1 << c*4 + 1;
+                                if p == Polarity::ActiveLow {
+                                    bits | mask
+                                } else {
+                                    bits & !mask
+                                }
+                            })
+                        });
+                    }
+                }
+
+                #[inline(always)]
+                fn set_pwm_nchannel_polarity(c: u8, p: Polarity) {
+                    let tim = unsafe { &*<$TIM>::ptr() };
+                    if c < Self::COMP_CH_NUMBER {
+                        tim.ccer().modify(|r, w| unsafe {
+                            w.bits({
+                                let bits = r.bits();
+                                let mask = 1 << c*4 + 3;
+                                if p == Polarity::ActiveLow {
+                                    bits | mask
+                                } else {
+                                    bits & !mask
+                                }
+                            })
+                        });
+                    }
+                }
+
+                #[inline(always)]
+                fn set_capture_channel_polarity(c: u8, p: CapturePolarity) {
+                    let tim = unsafe { &*<$TIM>::ptr() };
+                    if c < Self::CH_NUMBER {
+                        match p {
+                            CapturePolarity::ActiveLow => {
+                                tim.ccer().modify(|_, w| {
+                                    w.ccnp(c).clear_bit();
+                                    w.ccp(c).set_bit()
+                                });
+                            }
+                            CapturePolarity::ActiveHigh => {
+                                tim.ccer().modify(|_, w| {
+                                    w.ccnp(c).clear_bit();
+                                    w.ccp(c).clear_bit()
+                                });
+                            }
+                            CapturePolarity::ActiveBoth => {
+                                tim.ccer().modify(|_, w| {
+                                    w.ccnp(c).set_bit();
+                                    w.ccp(c).set_bit()
+                                });
+                            }
+                        }
+
+                    }
+                }
+            }
+
+            $(
+                impl Advanced for $TIM {
+                    fn enable_nchannel(c: u8, b: bool) {
+                        let $aoe = ();
+                        let tim = unsafe { &*<$TIM>::ptr() };
+                        if c < Self::COMP_CH_NUMBER {
+                            tim.ccer().modify(|r, w| unsafe {
+                                w.bits({
+                                    let bits = r.bits();
+                                    let mask = 1 << c*4 + 2;
+                                    if b {
+                                        bits | mask
+                                    } else {
+                                        bits & !mask
+                                    }
+                                })
+                            });
+                        }
+                    }
+                    fn set_dtg_value(value: u8) {
+                        let tim = unsafe { &*<$TIM>::ptr() };
+                        tim.bdtr().modify(|_,w| w.dtg().set(value));
+                    }
+                    fn read_dtg_value() -> u8 {
+                        let tim = unsafe { &*<$TIM>::ptr() };
+                        tim.bdtr().read().dtg().bits()
+                    }
+                    fn idle_state(c: u8, comp: bool, s: IdleState) {
+                        let tim = unsafe { &*<$TIM>::ptr() };
+                        if !comp {
+                            if c < Self::CH_NUMBER {
+                                tim.cr2().modify(|r, w| {
+                                    w.bits({
+                                        let bits = r.bits();
+                                        let mask = 1u16 << c*2 + 8;
+                                        if s == IdleState::Set {
+                                            bits | mask
+                                        } else {
+                                            bits & !mask
+                                        }
+                                    })
+                                });
+                            }
+                        } else {
+                            if c < Self::COMP_CH_NUMBER {
+                                tim.cr2().modify(|r, w| {
+                                    w.bits({
+                                        let bits = r.bits();
+                                        let mask = 1u16 << c*2 + 9;
+                                        if s == IdleState::Set {
+                                            bits | mask
+                                        } else {
+                                            bits & !mask
+                                        }
+                                    })
+                                });
+                            }
+                        }
+                    }
+                    #[inline(always)]
+                    fn set_cms(cms: CenterAlignedMode) {
+                        let tim = unsafe { &*<$TIM>::ptr() };
+                        tim.cr1().write(|w| w.cms().variant(cms));
+                    }
+                }
+            )?
+
+            with_output!($TIM: $cnum $(, $aoe)?);
+            split!($TIM: $cnum);
+        )?
     };
 }
 use hal;
+
+macro_rules! with_output {
+    ($TIM:ty: [$($Cx:literal, $ccmrx_input:ident, $ccmrx_output:ident, $ccxs:ident, $dc:literal;)+] $(, $aoe:ident)?) => {
+        impl WithPwm for $TIM {
+            #[inline(always)]
+            fn preload_output_channel_in_mode(&mut self, c: u8, mode: Ocm) {
+                match c {
+                    $(
+                        $Cx => {
+                            let c = c-$dc;
+                            self.$ccmrx_output()
+                            .modify(|_, w| w.ocpe(c).set_bit().ocm(c).set(mode as _) );
+                        }
+                    )+
+                    #[allow(unreachable_patterns)]
+                    _ => {},
+                }
+            }
+            fn freeze_output_channel(&mut self, c: u8) {
+                match c {
+                        $(
+                            $Cx => {
+                                let c = c-$dc;
+                                self.$ccmrx_output()
+                                .modify(|_, w| w.ocpe(c).clear_bit().ocm(c).set(Ocm::Frozen as _) );
+                            }
+                        )+
+                        #[allow(unreachable_patterns)]
+                        _ => {},
+                    }
+            }
+
+            #[inline(always)]
+            fn start_pwm(&mut self) {
+                $(let $aoe = self.bdtr().modify(|_, w| w.aoe().set_bit());)?
+                self.cr1().modify(|_, w| w.cen().set_bit());
+            }
+        }
+
+        impl WithCapture for $TIM {
+            #[inline(always)]
+            fn preload_capture(&mut self, c: u8, mode: CaptureMode) {
+                match c {
+                    $(
+                        $Cx => {
+                            self.$ccmrx_input()
+                            .modify(|_, w| unsafe { w.$ccxs().bits(mode as _) } );
+                        }
+                    )+
+                    #[allow(unreachable_patterns)]
+                    _ => {},
+                }
+            }
+
+            #[inline(always)]
+            fn prescaler_capture(&mut self, c: u8, psc: CapturePrescaler) {
+                match c {
+                    $(
+                        $Cx => {
+                            let c = c-$dc;
+                            self.$ccmrx_input()
+                            .modify(|_, w| unsafe { w.icpsc(c).bits(psc as _) } );
+                        }
+                    )+
+                    #[allow(unreachable_patterns)]
+                    _ => {},
+                }
+            }
+
+            fn filter_capture(&mut self, c: u8, filter: CaptureFilter) {
+                match c {
+                    $(
+                        $Cx => {
+                            let c = c-$dc;
+                            self.$ccmrx_input()
+                            .modify(|_, w| unsafe { w.icf(c).bits(filter as _) } );
+                        }
+                    )+
+                    #[allow(unreachable_patterns)]
+                    _ => {},
+                }
+            }
+
+
+            #[inline(always)]
+            fn start_capture(&mut self) {
+                self.cr1().modify(|_, w| w.cen().set_bit());
+            }
+        }
+    };
+    ($TIM:ty: 1) => {
+        with_output!($TIM: [
+            0, ccmr1_input, ccmr1_output, cc1s, 0;
+        ]);
+    };
+    ($TIM:ty: 2) => {
+        with_output!($TIM: [
+            0, ccmr1_input, ccmr1_output, cc1s, 0;
+            1, ccmr1_input, ccmr1_output, cc2s, 0;
+        ]);
+    };
+    ($TIM:ty: 4 $(, $aoe:ident)?) => {
+        with_output!($TIM: [
+            0, ccmr1_input, ccmr1_output, cc1s, 0;
+            1, ccmr1_input, ccmr1_output, cc2s, 0;
+            2, ccmr2_input, ccmr2_output, cc3s, 2;
+            3, ccmr2_input, ccmr2_output, cc4s, 2;
+        ] $(, $aoe)?);
+    };
+}
 
 impl<TIM: Instance> Timer<TIM> {
     /// Initialize timer
