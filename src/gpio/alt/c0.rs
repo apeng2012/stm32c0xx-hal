@@ -1,5 +1,32 @@
 use super::*;
-use crate::gpio::{self, OpenDrain, PushPull};
+use crate::gpio::{self, PushPull};
+
+pub mod rcc {
+    use super::*;
+
+    pin! {
+        <Mco1, PushPull> for [
+            PA8<0>,
+
+            PA9<0>,
+        ],
+
+        <Mco2, PushPull> for [
+            PA8<15>,
+
+            PA10<3>,
+
+            PA14<11>,
+        ],
+    }
+
+    impl RccMcoPin<1> for crate::rcc::Mco<1> {
+        type OutputPin = Mco1;
+    }
+    impl RccMcoPin<2> for crate::rcc::Mco<2> {
+        type OutputPin = Mco2;
+    }
+}
 
 pub mod spi1 {
     use super::*;

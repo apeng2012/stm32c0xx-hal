@@ -2,7 +2,6 @@
   "rust-analyzer.check.allTargets": false,
   "rust-analyzer.cargo.target": "thumbv6m-none-eabi",
   "rust-analyzer.cargo.features": [
-    "rt",
-    "stm32c031"
+    "stm32c011"
   ]
 }

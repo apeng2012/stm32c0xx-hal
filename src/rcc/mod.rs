@@ -37,6 +37,8 @@
 //! frequencies may substantially deviate from the requested frequencies.
 mod c0;
 pub use c0::*;
+mod clockout;
+pub use clockout::*;
 
 use crate::pac::rcc::{self, RegisterBlock as RccRB};
 use crate::pac::RCC;

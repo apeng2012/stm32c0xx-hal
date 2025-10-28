@@ -264,6 +264,13 @@ macro_rules! pin {
 }
 use pin;
 
+// Rcc clock out pins
+
+/// MCU clock out MCO/MCO2
+pub trait RccMcoPin<const C: u8> {
+    type OutputPin;
+}
+
 // SPI pins
 pub trait SpiCommon {
     type Miso;

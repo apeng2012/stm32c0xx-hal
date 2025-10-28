@@ -12,7 +12,7 @@ repository = "https://github.com/stm32-rs/stm32c0xx-hal"
 version = "0.0.0"
 
 [package.metadata.docs.rs]
-features = ["stm32c031", "rt"]
+features = ["stm32c011"]
 targets = ["thumbv6m-none-eabi"]
 
 [dependencies]

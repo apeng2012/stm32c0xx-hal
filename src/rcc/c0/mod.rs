@@ -42,6 +42,35 @@ pub enum SW {
     Lse = 4,
 }
 
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[derive(Clone, Copy)]
+#[repr(u8)]
+pub enum MCOPRE {
+    Div1 = 0,
+    Div2 = 1,
+    Div4 = 2,
+    Div8 = 3,
+    Div16 = 4,
+    Div32 = 5,
+    Div64 = 6,
+    Div128 = 7,
+    Div256 = 8,
+    Div512 = 9,
+    Div1024 = 10,
+}
+
+#[cfg_attr(feature = "defmt", derive(defmt::Format))]
+#[derive(Clone, Copy)]
+#[repr(u8)]
+pub enum MOCSEL {
+    NoClock = 0,
+    SysClk = 1,
+    Lsi48 = 3,
+    Lse = 4,
+    Lsi = 6,
+    Hse = 7,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
     hse: Option<u32>,
@@ -162,7 +191,7 @@ impl Rcc {
 
         let sysclk = rcc_cfg.sysclk.unwrap_or(HSISYS);
         let hclk = rcc_cfg.hclk.unwrap_or(sysclk);
-        let (hpre_bits, hpre_div) = match (sysclk + hclk - 1) / hclk {
+        let (hpre_bits, hpre_div) = match sysclk.div_ceil(hclk) {
             0 => unreachable!(),
             1 => (HPRE::Div1, 1),
             2 => (HPRE::Div2, 2),
@@ -181,7 +210,7 @@ impl Rcc {
         let pclk = rcc_cfg
             .pclk
             .unwrap_or_else(|| crate::min_u32(PCLK_MAX, hclk));
-        let (ppre_bits, ppre) = match (hclk + pclk - 1) / pclk {
+        let (ppre_bits, ppre) = match hclk.div_ceil(pclk) {
             0 => unreachable!(),
             1 => (0b000, 1u8),
             2 => (0b100, 2),
